@@ -11,6 +11,6 @@ Record the phone screen (speaker on) side by side with the live dashboard. Show 
 | 1:20–1:45 | Press 2 | Asha switches to Hindi; caller asks in Hindi about booking M D 4 8 2 1 3; dashboard shows "now speaking hindi" |
 | 1:45–2:00 | Handoff | Caller: "I was charged twice, I want to talk to someone." Asha hands off; dashboard shows the summary |
 | 2:00–2:35 | Architecture diagram from the README | Voice-over: who it's for (parents who'd rather call than use an app), Conversation Relay for speech, Deepgram and ElevenLabs, streaming tokens, interruption trimming, en-IN and hi-IN switching, handoffData to `<Connect action>` |
-| 2:35–2:45 | Repo page with MIT license, test run "19 pass" | "Open source, 19 tests, try it yourself at the number on screen." |
+| 2:35–2:45 | Repo page with MIT license, test run "25 pass" | "Open source, 25 tests, try it yourself at the number on screen." |
 
 No copyrighted music. Upload to YouTube as Public, title "Asha: Twilio Voice AI Hackathon".

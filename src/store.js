@@ -8,7 +8,14 @@ class Store {
     this.now = now;
     this.bookings = new Map();
     this.counter = 48230;
+    this.seeded = seed;
     if (seed) this.seed();
+  }
+
+  // Long-running servers: keep seeded demo bookings relative to the current IST day.
+  fresh() {
+    if (this.seeded && this.seedDay !== T.istParts(this.now()).date) this.seed();
+    return this;
   }
 
   // ---------- catalogue ----------
@@ -52,6 +59,7 @@ class Store {
   }
 
   availableSlots(pincode, dateInput, { fasting = false } = {}) {
+    this.fresh();
     const svc = this.serviceability(pincode);
     if (!svc.serviceable) return { error: svc.reason };
     const date = T.resolveDate(dateInput, this.now());
@@ -74,6 +82,7 @@ class Store {
   }
 
   slotLoad(pincode, date, slot, ignoreId) {
+    this.fresh();
     let n = 0;
     for (const b of this.bookings.values()) {
       if (b.id !== ignoreId && b.status === 'scheduled' && b.pincode === pincode && b.date === date && b.slot === slot) n++;
@@ -126,10 +135,12 @@ class Store {
   }
 
   getBooking(id) {
+    this.fresh();
     return this.bookings.get(this.normaliseId(id)) || null;
   }
 
   findByPhone(phone) {
+    this.fresh();
     const digits = String(phone || '').replace(/\D/g, '').slice(-10);
     if (digits.length < 10) return [];
     return [...this.bookings.values()].filter((b) => b.phone && b.phone.replace(/\D/g, '').slice(-10) === digits);
@@ -186,11 +197,13 @@ class Store {
   }
 
   list() {
+    this.fresh();
     return [...this.bookings.values()].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
   seed() {
     const today = T.istParts(this.now()).date;
+    this.seedDay = today;
     const mk = (o) => { const id = o.id; this.bookings.set(id, { createdAt: new Date(this.now().getTime() - 86400000 * 2).toISOString(), ...o }); };
     const q1 = this.quote(['LIPID', 'HBA1C'], 64);
     mk({ id: 'MD48213', patientName: 'Sunita Sharma', age: 64, phone: '+919810455732', address: 'House 214, Sector 15 Part 2, Gurugram', pincode: '122001', city: 'Gurugram', date: T.addDays(today, -1), slot: '07:30', tests: q1.tests, total: q1.total, seniorDiscount: q1.seniorDiscount, collectionFee: q1.collectionFee, fastingHours: q1.fastingHours, reportHours: q1.reportHours, status: 'report_ready', reportReadyBy: 'sent by SMS link this morning' });

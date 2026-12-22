@@ -216,3 +216,104 @@ test('call-me endpoint is locked without Twilio config and passcode', async () =
   assert.equal(JSON.stringify(list).includes('+91'), false);
   await t.stop();
 });
+
+test('interrupt after the reply finished streaming trims the stored reply', async () => {
+  const t = await start((b, n) => (n === 0
+    ? { chunks: text('Your Lipid Profile needs a 12 hour fast, so please stop eating by 7:30 PM tonight and drink only water.') }
+    : { chunks: text('Yes, plain water is fine.') }));
+  const c = await relayClient(t.port);
+  c.send(setupMsg());
+  c.send({ type: 'prompt', voicePrompt: 'Do I need to fast?', last: true });
+  await c.waitFor((m) => m.type === 'text' && m.last);
+  c.send({ type: 'interrupt', utteranceUntilInterrupt: 'Your Lipid Profile needs a 12 hour fast', durationUntilInterruptMs: 1800 });
+  c.send({ type: 'prompt', voicePrompt: 'Can I drink water?', last: true });
+  await c.waitFor((m) => m.type === 'text' && /fine\./.test(m.token));
+  assert.match(c.spoken(), /plain water is fine\./);
+  const prev = t.mock.requests[1].messages.filter((m) => m.role === 'assistant').at(-1);
+  assert.equal(prev.content, 'Your Lipid Profile needs a 12 hour fast');
+  c.ws.close();
+  await t.stop();
+});
+
+test('end_call says goodbye, then ends the session as caller-done', async () => {
+  const steps = [{ chunks: [toolCall('end_call', {})] }, { chunks: text('Thank you for calling Medhavi Diagnostics. Take care!') }];
+  const t = await start((b, n) => steps[n]);
+  const c = await relayClient(t.port);
+  c.send(setupMsg());
+  c.send({ type: 'prompt', voicePrompt: "That's all, thanks.", last: true });
+  const end = await c.waitFor((m) => m.type === 'end');
+  assert.equal(JSON.parse(end.handoffData).reasonCode, 'caller-done');
+  assert.match(c.spoken(), /Take care/);
+  c.send({ type: 'prompt', voicePrompt: 'Hello?', last: true });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(t.mock.requests.length, 2, 'no new model calls after the session ended');
+  c.ws.close();
+  await t.stop();
+});
+
+test('call-me places an outbound call with the callback greeting, with passcode and rate limits', async () => {
+  const placed = [];
+  const fakeTwilio = { calls: { create: async (p) => { placed.push(p); return { sid: 'CA_out_1' }; } }, messages: { create: async () => ({}) } };
+  const mock = await mockLLM(() => ({}));
+  const { server } = createApp({
+    store: new Store({ now: () => NOW }), llmClient: mock.client, twilioClient: fakeTwilio,
+    config: { llm: llmCfg(mock.baseURL), twilio: { accountSid: 'AC1', authToken: '', phoneNumber: '+14155550100' }, demoPasscode: 'asha2027', publicBaseUrl: 'https://asha.example.com', humanAgentNumber: '' },
+  });
+  await new Promise((r) => server.listen(0, r));
+  const url = `http://127.0.0.1:${server.address().port}/api/call-me`;
+  const post = (b) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  assert.equal((await post({ to: '+14155550123', passcode: 'wrong' })).status, 401);
+  assert.equal((await post({ to: '98100', passcode: 'asha2027' })).status, 400);
+  assert.equal((await post({ to: '+919810000000', passcode: 'asha2027' })).status, 200);
+  assert.equal((await post({ to: '+919810000000', passcode: 'asha2027' })).status, 429);
+  assert.deepEqual(placed, [{ to: '+919810000000', from: '+14155550100', url: 'https://asha.example.com/twiml?mode=callback' }]);
+  const info = await fetch(`http://127.0.0.1:${server.address().port}/api/info`).then((x) => x.json());
+  assert.equal(info.callMeEnabled, true);
+  await new Promise((r) => server.close(r));
+  mock.server.close();
+});
+
+test('SMS confirmation is sent after a booking when enabled', async () => {
+  const sms = [];
+  const fakeTwilio = { calls: { create: async () => ({}) }, messages: { create: async (p) => { sms.push(p); return {}; } } };
+  const steps = [
+    { chunks: [toolCall('book_home_collection', { patient_name: 'Harpreet Kaur', age: 45, address: 'H-12, Second Floor, Lajpat Nagar 2, New Delhi', pincode: '110024', date: '2026-12-23', slot_start: '08:30', test_codes: ['THYROID'], caller_confirmed: true })] },
+    { chunks: text('Booked.') },
+  ];
+  const mock = await mockLLM((b, n) => steps[n]);
+  const { server, store } = createApp({
+    store: new Store({ now: () => NOW }), llmClient: mock.client, twilioClient: fakeTwilio,
+    config: { llm: llmCfg(mock.baseURL), twilio: { accountSid: 'AC1', authToken: '', phoneNumber: '+14155550100' }, smsEnabled: true, publicBaseUrl: '', humanAgentNumber: '' },
+    sessionOptions: { now: () => NOW, endDelayMs: () => 0 },
+  });
+  await new Promise((r) => server.listen(0, r));
+  const c = await relayClient(server.address().port);
+  c.send(setupMsg());
+  c.send({ type: 'prompt', voicePrompt: 'Yes, confirm.', last: true });
+  await c.waitFor((m) => m.type === 'text' && m.last);
+  const b = [...store.bookings.values()].find((x) => x.patientName === 'Harpreet Kaur');
+  assert.equal(sms.length, 1);
+  assert.equal(sms[0].to, '+919811122233');
+  assert.match(sms[0].body, new RegExp(`${b.id} confirmed for Wednesday, 23 December, 8:30 AM to 9:30 AM\\. Total Rs 650\\.`));
+  assert.match(t2prompt(mock), /SMS confirmation is on its way/);
+  c.ws.close();
+  await new Promise((r) => server.close(r));
+  mock.server.close();
+});
+function t2prompt(mock) { return mock.requests[0].messages[0].content; }
+
+test('provider extras on tool calls (Gemini thought signatures) are sent back unchanged', async () => {
+  const sig = { google: { thought_signature: 'c2lnLTEyMw==' } };
+  const t = await start((b, n) => (n === 0
+    ? { chunks: [{ tool_calls: [{ index: 0, id: 'g7', type: 'function', function: { name: 'check_pincode', arguments: '{"pincode":"110048"}' }, extra_content: sig }] }] }
+    : { chunks: text('Yes, we collect in 110048.') }));
+  const c = await relayClient(t.port);
+  c.send(setupMsg());
+  c.send({ type: 'prompt', voicePrompt: 'Do you come to Greater Kailash, 110048?', last: true });
+  await c.waitFor((m) => m.type === 'text' && m.last);
+  const asst = t.mock.requests[1].messages.find((m) => m.tool_calls);
+  assert.deepEqual(asst.tool_calls[0].extra_content, sig);
+  assert.match(t.mock.requests[1].messages.at(-1).content, /New Delhi/);
+  c.ws.close();
+  await t.stop();
+});

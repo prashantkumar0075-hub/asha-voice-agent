@@ -36,7 +36,7 @@ A live dashboard shows every call's transcript, tool calls and new bookings in r
 
 ## Accomplishments that we're proud of
 - A complete booking in one short call, with a mid-call switch to Hindi.
-- 19 automated tests that simulate complete calls against a fake Conversation Relay client and a fake streaming LLM, including interruption, LLM outage and handoff.
+- 25 automated tests that simulate complete calls against a fake Conversation Relay client and a fake streaming LLM, including interruption, LLM outage and handoff.
 - Safety by design: no medical advice, no results read out, emergencies sent to 112, addresses and phone numbers kept off the dashboard.
 
 ## What we learned

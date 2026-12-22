@@ -97,12 +97,12 @@ In the Twilio Console, set the phone number's **A call comes in** webhook to `PO
 
 ```bash
 gcloud run deploy asha-voice --source . --region us-central1 --allow-unauthenticated \
-  --timeout 3600 --max-instances 1 --min-instances 1 \
+  --timeout 3600 --max-instances 1 --min-instances 0 \
   --set-env-vars LLM_API_KEY=...,TWILIO_ACCOUNT_SID=...,TWILIO_AUTH_TOKEN=...,TWILIO_PHONE_NUMBER=+1...,DEMO_PASSCODE=...
 gcloud run services update asha-voice --region us-central1 --update-env-vars PUBLIC_BASE_URL=https://<service-url>
 ```
 
-`--timeout 3600` keeps WebSocket calls open; `--max-instances 1` keeps the dashboard and calls on the same in-memory store.
+`--timeout 3600` keeps WebSocket calls open; `--max-instances 1` keeps the dashboard and calls on the same in-memory store; `--min-instances 0` stays within the free tier (the first call after a quiet spell takes a few extra seconds to connect).
 
 ## Tests
 
@@ -110,7 +110,7 @@ gcloud run services update asha-voice --region us-central1 --update-env-vars PUB
 npm test
 ```
 
-19 tests cover the booking rules and full simulated calls against a fake Conversation Relay client and a fake streaming LLM: a complete booking, refusal without confirmation, interruption trimming, the Hindi switch, human handoff, LLM outage fallback, provider quirks (no `reasoning_effort`, tool calls without `index`), TwiML, the handoff webhook, signature checks and the locked "Call me" endpoint.
+25 tests cover the booking rules and full simulated calls against a fake Conversation Relay client and a fake streaming LLM: a complete booking, refusal without confirmation, interruption trimming, the Hindi switch, human handoff, LLM outage fallback, provider quirks (no `reasoning_effort`, tool calls without `index`), TwiML, the handoff webhook, signature checks, "Call me" passcode and rate limits, SMS confirmation, Gemini thought-signature pass-through, and seeded demo data that stays current on a long-running server.
 
 ## Project layout
 

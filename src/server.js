@@ -75,15 +75,18 @@ function createApp(opts = {}) {
   });
 
   // Judges and the demo: "call me" triggers an outbound call from the agent.
-  const recentCalls = new Map();
+  const recentCalls = new Map(); // number -> last request time (ms)
+  const MAX_CALLBACKS_PER_HOUR = 30; // protects Twilio credit
   app.post('/api/call-me', async (req, res) => {
     if (!twilioClient || !cfg.twilio.phoneNumber) return res.status(503).json({ error: 'Calling is not configured on this server.' });
     if (!cfg.demoPasscode || req.body.passcode !== cfg.demoPasscode) return res.status(401).json({ error: 'Wrong passcode.' });
     const to = String(req.body.to || '').replace(/[^\d+]/g, '');
     if (!/^\+\d{8,15}$/.test(to)) return res.status(400).json({ error: 'Enter the number in international format, for example +14155550123 or +919810000000.' });
-    const last = recentCalls.get(to) || 0;
-    if (Date.now() - last < 120000) return res.status(429).json({ error: 'Please wait two minutes before requesting another call.' });
-    recentCalls.set(to, Date.now());
+    const nowMs = Date.now();
+    for (const [n, t] of recentCalls) if (nowMs - t > 3600000) recentCalls.delete(n);
+    if (nowMs - (recentCalls.get(to) || 0) < 120000) return res.status(429).json({ error: 'Please wait two minutes before requesting another call.' });
+    if (recentCalls.size >= MAX_CALLBACKS_PER_HOUR) return res.status(429).json({ error: 'Too many callback requests this hour. Please call the number instead.' });
+    recentCalls.set(to, nowMs);
     try {
       const call = await twilioClient.calls.create({ to, from: cfg.twilio.phoneNumber, url: `${baseUrl(req)}/twiml?mode=callback` });
       publish({ type: 'callback_started', callSid: call.sid, to: `xxxxxx${to.slice(-4)}` });

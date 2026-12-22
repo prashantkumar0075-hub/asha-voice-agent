@@ -46,6 +46,8 @@ async function streamTurn({ client, llm, messages, tools, runTool, onText, signa
           if (tc.id) calls[i].id = tc.id;
           if (tc.function?.name) calls[i].function.name += tc.function.name;
           if (tc.function?.arguments) calls[i].function.arguments += tc.function.arguments;
+          // Keep provider extras (for example Gemini thought signatures in extra_content) so they are sent back.
+          for (const [k, v] of Object.entries(tc)) if (!['index', 'id', 'type', 'function'].includes(k) && v != null) calls[i][k] = mergeDeep(calls[i][k], v);
         }
       }
     } catch (err) {
@@ -72,6 +74,15 @@ async function streamTurn({ client, llm, messages, tools, runTool, onText, signa
     if (signal?.aborted) return { text: spoken, aborted: true };
   }
   return { text: spoken, aborted: false };
+}
+
+function mergeDeep(a, b) {
+  if (a && typeof a === 'object' && b && typeof b === 'object' && !Array.isArray(b)) {
+    const out = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = mergeDeep(a[k], v);
+    return out;
+  }
+  return b;
 }
 
 module.exports = { createClient, streamTurn };
