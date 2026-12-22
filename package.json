@@ -1,0 +1,29 @@
+{
+  "name": "samplesathi",
+  "version": "1.0.0",
+  "description": "Asha: a bilingual (English and Hindi) phone agent that books home blood-sample collection, built on Twilio Conversation Relay.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-force-exit test/*.test.js"
+  },
+  "keywords": [
+    "twilio",
+    "conversation-relay",
+    "voice-ai",
+    "gemini",
+    "healthcare",
+    "india"
+  ],
+  "author": "Prashant Kumar",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.22.3",
+    "openai": "^7.80.0",
+    "twilio": "^6.4.1",
+    "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
