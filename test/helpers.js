@@ -61,6 +61,6 @@ async function relayClient(port) {
   };
 }
 
-const setupMsg = (over = {}) => ({ type: 'setup', sessionId: 'VX1', accountSid: 'AC1', callSid: 'CA123', from: '+919811122233', to: '+14155550100', callType: 'PSTN', direction: 'inbound', callStatus: 'RINGING', customParameters: { mode: 'inbound' }, ...over });
+const setupMsg = (over = {}) => ({ type: 'setup', sessionId: 'VX1', accountSid: 'AC1', callSid: 'CA123', from: '+919000001234', to: '+14155550100', callType: 'PSTN', direction: 'inbound', callStatus: 'RINGING', customParameters: { mode: 'inbound' }, ...over });
 
 module.exports = { mockLLM, text, toolCall, relayClient, setupMsg };

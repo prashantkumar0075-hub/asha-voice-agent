@@ -81,7 +81,7 @@ function createApp(opts = {}) {
     if (!twilioClient || !cfg.twilio.phoneNumber) return res.status(503).json({ error: 'Calling is not configured on this server.' });
     if (!cfg.demoPasscode || req.body.passcode !== cfg.demoPasscode) return res.status(401).json({ error: 'Wrong passcode.' });
     const to = String(req.body.to || '').replace(/[^\d+]/g, '');
-    if (!/^\+\d{8,15}$/.test(to)) return res.status(400).json({ error: 'Enter the number in international format, for example +14155550123 or +919810000000.' });
+    if (!/^\+\d{8,15}$/.test(to)) return res.status(400).json({ error: 'Enter the number in international format, for example +14155550123 or +919000000000.' });
     const nowMs = Date.now();
     for (const [n, t] of recentCalls) if (nowMs - t > 3600000) recentCalls.delete(n);
     if (nowMs - (recentCalls.get(to) || 0) < 120000) return res.status(429).json({ error: 'Please wait two minutes before requesting another call.' });

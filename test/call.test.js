@@ -50,7 +50,7 @@ test('a full booking call: search, quote, slots, read-back, booking with caller 
 
   const booked = [...t.store.bookings.values()].find((b) => b.patientName === 'Kamla Devi');
   assert.ok(booked, 'booking was created');
-  assert.equal(booked.phone, '+919811122233');
+  assert.equal(booked.phone, '+919000001234');
   assert.equal(booked.total, 748);
   // The model saw the system prompt, the welcome greeting, tool definitions and tool results.
   const last = t.mock.requests.at(-1);
@@ -179,10 +179,10 @@ test('TwiML: Conversation Relay with Indian English, Hindi, keypad and callback 
 });
 
 test('connect-action: dials the care team, or promises a callback, or apologises on error', async () => {
-  const t = await start(() => ({}), { config: { humanAgentNumber: '+911244567890' } });
+  const t = await start(() => ({}), { config: { humanAgentNumber: '+911240000100' } });
   const post = (form) => fetch(`http://127.0.0.1:${t.port}/connect-action`, { method: 'POST', body: new URLSearchParams(form) }).then((r) => r.text());
   const handoff = JSON.stringify({ reasonCode: 'live-agent-handoff', summary: 'x', language: 'english' });
-  assert.match(await post({ CallSid: 'CA1', HandoffData: handoff }), /<Dial timeout="25">\+911244567890<\/Dial>/);
+  assert.match(await post({ CallSid: 'CA1', HandoffData: handoff }), /<Dial timeout="25">\+911240000100<\/Dial>/);
   assert.match(await post({ CallSid: 'CA1', ErrorCode: '39001' }), /technical problem/);
   assert.match(await post({ CallSid: 'CA1', HandoffData: JSON.stringify({ reasonCode: 'caller-done' }) }), /<Response><Hangup\/><\/Response>/);
   await t.stop();
@@ -264,9 +264,9 @@ test('call-me places an outbound call with the callback greeting, with passcode 
   const post = (b) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
   assert.equal((await post({ to: '+14155550123', passcode: 'wrong' })).status, 401);
   assert.equal((await post({ to: '98100', passcode: 'asha2027' })).status, 400);
-  assert.equal((await post({ to: '+919810000000', passcode: 'asha2027' })).status, 200);
-  assert.equal((await post({ to: '+919810000000', passcode: 'asha2027' })).status, 429);
-  assert.deepEqual(placed, [{ to: '+919810000000', from: '+14155550100', url: 'https://asha.example.com/twiml?mode=callback' }]);
+  assert.equal((await post({ to: '+919000009999', passcode: 'asha2027' })).status, 200);
+  assert.equal((await post({ to: '+919000009999', passcode: 'asha2027' })).status, 429);
+  assert.deepEqual(placed, [{ to: '+919000009999', from: '+14155550100', url: 'https://asha.example.com/twiml?mode=callback' }]);
   const info = await fetch(`http://127.0.0.1:${server.address().port}/api/info`).then((x) => x.json());
   assert.equal(info.callMeEnabled, true);
   await new Promise((r) => server.close(r));
@@ -293,7 +293,7 @@ test('SMS confirmation is sent after a booking when enabled', async () => {
   await c.waitFor((m) => m.type === 'text' && m.last);
   const b = [...store.bookings.values()].find((x) => x.patientName === 'Harpreet Kaur');
   assert.equal(sms.length, 1);
-  assert.equal(sms[0].to, '+919811122233');
+  assert.equal(sms[0].to, '+919000001234');
   assert.match(sms[0].body, new RegExp(`${b.id} confirmed for Wednesday, 23 December, 8:30 AM to 9:30 AM\\. Total Rs 650\\.`));
   assert.match(t2prompt(mock), /SMS confirmation is on its way/);
   c.ws.close();

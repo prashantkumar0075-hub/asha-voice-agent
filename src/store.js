@@ -206,11 +206,11 @@ class Store {
     this.seedDay = today;
     const mk = (o) => { const id = o.id; this.bookings.set(id, { createdAt: new Date(this.now().getTime() - 86400000 * 2).toISOString(), ...o }); };
     const q1 = this.quote(['LIPID', 'HBA1C'], 64);
-    mk({ id: 'MD48213', patientName: 'Sunita Sharma', age: 64, phone: '+919810455732', address: 'House 214, Sector 15 Part 2, Gurugram', pincode: '122001', city: 'Gurugram', date: T.addDays(today, -1), slot: '07:30', tests: q1.tests, total: q1.total, seniorDiscount: q1.seniorDiscount, collectionFee: q1.collectionFee, fastingHours: q1.fastingHours, reportHours: q1.reportHours, status: 'report_ready', reportReadyBy: 'sent by SMS link this morning' });
+    mk({ id: 'MD48213', patientName: 'Sunita Sharma', age: 64, phone: '+919000001001', address: 'House 214, Sector 15 Part 2, Gurugram', pincode: '122001', city: 'Gurugram', date: T.addDays(today, -1), slot: '07:30', tests: q1.tests, total: q1.total, seniorDiscount: q1.seniorDiscount, collectionFee: q1.collectionFee, fastingHours: q1.fastingHours, reportHours: q1.reportHours, status: 'report_ready', reportReadyBy: 'sent by SMS link this morning' });
     const q2 = this.quote(['THYROID', 'VITD'], 58);
-    mk({ id: 'MD48207', patientName: 'Rakesh Malhotra', age: 58, phone: '+919873021164', address: 'Flat 1102, Tower C, The Palms, Sector 54, Gurugram', pincode: '122011', city: 'Gurugram', date: T.addDays(today, 1), slot: '08:30', tests: q2.tests, total: q2.total, seniorDiscount: 0, collectionFee: q2.collectionFee, fastingHours: 0, reportHours: q2.reportHours, status: 'scheduled' });
+    mk({ id: 'MD48207', patientName: 'Rakesh Malhotra', age: 58, phone: '+919000001002', address: 'Flat 1102, Tower C, The Palms, Sector 54, Gurugram', pincode: '122011', city: 'Gurugram', date: T.addDays(today, 1), slot: '08:30', tests: q2.tests, total: q2.total, seniorDiscount: 0, collectionFee: q2.collectionFee, fastingHours: 0, reportHours: q2.reportHours, status: 'scheduled' });
     const q3 = this.quote(['CBC', 'VITB12'], 31);
-    mk({ id: 'MD48199', patientName: 'Ananya Iyer', age: 31, phone: '+919650287719', address: 'C-42, Second Floor, Malviya Nagar, New Delhi', pincode: '110017', city: 'New Delhi', date: today, slot: '07:30', tests: q3.tests, total: q3.total, seniorDiscount: 0, collectionFee: q3.collectionFee, fastingHours: 0, reportHours: q3.reportHours, status: 'sample_collected', reportReadyBy: 'expected tomorrow by noon' });
+    mk({ id: 'MD48199', patientName: 'Ananya Iyer', age: 31, phone: '+919000001003', address: 'C-42, Second Floor, Malviya Nagar, New Delhi', pincode: '110017', city: 'New Delhi', date: today, slot: '07:30', tests: q3.tests, total: q3.total, seniorDiscount: 0, collectionFee: q3.collectionFee, fastingHours: 0, reportHours: q3.reportHours, status: 'sample_collected', reportReadyBy: 'expected tomorrow by noon' });
   }
 }
 

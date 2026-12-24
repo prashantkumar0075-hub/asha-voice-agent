@@ -65,7 +65,7 @@ test('slots: fasting means mornings only, Sunday is shorter, same-day lead time,
 
 test('booking: validation, capacity, prep instructions and unique IDs', () => {
   const s = mk();
-  const base = { patientName: 'Kamla Devi', age: 71, phone: '+919811122233', address: 'B-7, DLF Phase 1, Gurugram', pincode: '122002', date: 'tomorrow', slot: '07:30', testCodes: ['PKG_DIABETES'] };
+  const base = { patientName: 'Kamla Devi', age: 71, phone: '+919000001234', address: 'B-7, DLF Phase 1, Gurugram', pincode: '122002', date: 'tomorrow', slot: '07:30', testCodes: ['PKG_DIABETES'] };
   assert.ok(s.createBooking({ ...base, age: 0 }).error);
   assert.ok(s.createBooking({ ...base, address: 'DLF' }).error);
   assert.ok(s.createBooking({ ...base, slot: '16:00' }).error, 'fasting test cannot go in an evening slot');
@@ -97,15 +97,15 @@ test('status view never exposes phone, address or results', () => {
   const v = s.publicView(s.getBooking('MD48213'));
   assert.equal(v.status, 'report_ready');
   assert.equal(v.patientFirstName, 'Sunita');
-  assert.equal(JSON.stringify(v).includes('9810455732'), false);
+  assert.equal(JSON.stringify(v).includes('9000001001'), false);
   assert.equal(JSON.stringify(v).includes('Sector 15'), false);
-  assert.equal(s.findByPhone('09873021164')[0].id, 'MD48207');
+  assert.equal(s.findByPhone('09000001002')[0].id, 'MD48207');
 });
 
 test('seeded demo bookings move with the calendar on a long-running server', () => {
   let now = NOW;
   const s = new Store({ now: () => now });
-  s.createBooking({ patientName: 'Kamla Devi', age: 71, phone: '+919811122233', address: 'B-7, DLF Phase 1, Gurugram', pincode: '122002', date: 'tomorrow', slot: '07:30', testCodes: ['CBC'] });
+  s.createBooking({ patientName: 'Kamla Devi', age: 71, phone: '+919000001234', address: 'B-7, DLF Phase 1, Gurugram', pincode: '122002', date: 'tomorrow', slot: '07:30', testCodes: ['CBC'] });
   assert.equal(s.getBooking('MD48207').date, '2026-12-23');
   now = new Date('2027-01-20T05:00:00Z'); // four weeks later
   assert.equal(s.getBooking('MD48207').date, '2027-01-21');
